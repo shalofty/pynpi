@@ -6,7 +6,10 @@ from typing import List
 
 from ..domain.models import ValidationResult
 from ..infrastructure.io_csv import export_validation_results_csv
-from ..infrastructure.io_excel import export_validation_results_excel
+from ..infrastructure.io_excel import (
+    export_enrollment_workbook,
+    export_validation_results_excel,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -52,3 +55,19 @@ class ExportService:
 
         logger.info(f"Exported {len(results)} results to {file_path}")
 
+    @staticmethod
+    def export_enrollment_workbook(
+        file_path: str,
+        results: List[ValidationResult],
+        *,
+        include_mismatch_detail: bool = True,
+        freeze_header_row: bool = True,
+    ) -> None:
+        """Write multi-sheet Excel for enrollment-style review."""
+        export_enrollment_workbook(
+            file_path,
+            results,
+            include_mismatch_detail=include_mismatch_detail,
+            freeze_header_row=freeze_header_row,
+        )
+        logger.info("Exported enrollment workbook with %s rows", len(results))

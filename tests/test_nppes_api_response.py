@@ -1,10 +1,12 @@
 """Test to fetch and display full NPPES API response structure."""
 
 import json
+import os
 import sys
 from pathlib import Path
 
 import httpx
+import pytest
 
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -12,6 +14,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 from pynpi.config.settings import Settings
 
 
+@pytest.mark.skipif(
+    os.environ.get("PYNPI_LIVE_NPPES", "") != "1",
+    reason="Set PYNPI_LIVE_NPPES=1 to run live NPPES fetch test",
+)
 def test_fetch_full_nppes_response():
     """
     Fetch a real NPPES API response and display the full JSON structure.
@@ -54,9 +60,9 @@ def test_fetch_full_nppes_response():
                     print("FIRST RESULT FULL CONTENT:")
                     print(f"{'='*80}\n")
                     print(json.dumps(first_result, indent=2, default=str))
-            
-            return data
-            
+
+            assert "result_count" in data
+
     except Exception as e:
         print(f"\nERROR: {e}")
         raise

@@ -4,14 +4,14 @@
 
 ![pynpi](images/pynpi_logo.png)
 
-**A fast, open-source desktop tool for validating NPI numbers and comparing provider data against the NPPES Registry.**
+**A fast, open-source desktop tool and CLI for validating NPI numbers and comparing provider data against the NPPES Registry.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![PySide6](https://img.shields.io/badge/GUI-PySide6-green.svg)](https://www.qt.io/qt-for-python)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
-[Installation](#installation) • [Quick Start](#quick-start) • [Documentation](#documentation) • [Contributing](#contributing)
+[Installation](#installation) • [Quick Start](#quick-start) • [Batch CLI](#batch-validation-cli-no-gui) • [Documentation](#documentation) • [Contributing](#contributing)
 
 </div>
 
@@ -19,13 +19,14 @@
 
 ## Overview
 
-**pynpi** is a Python desktop application that helps healthcare organizations validate provider information against the official NPPES (National Plan and Provider Enumeration System) NPI Registry. Whether you need to verify a single NPI or validate thousands of provider records, pynpi provides an intuitive, spreadsheet-like interface for real-time validation and data comparison.
+**pynpi** is a Python application that helps healthcare organizations validate provider information against the official NPPES (National Plan and Provider Enumeration System) NPI Registry. Whether you need to verify a single NPI or validate thousands of provider records, you can use the **desktop app** (spreadsheet-style UI) or the **`pynpi-batch` CLI** for unattended file-in / file-out runs and automation.
 
 ## Features
 
 - **Real-Time NPI Validation** – Validate individual NPIs instantly via the NPPES API
 - **Spreadsheet Interface** – Excel-like workspace for manual data entry and bulk validation
 - **Batch Processing** – Validate entire CSV/Excel files with provider data
+- **Batch CLI (`pynpi-batch`)** – No-GUI validation with enrollment-style Excel workbooks (Summary, Needs attention, Mismatch detail) or CSV summary; same engine as the GUI
 - **Smart Comparison** – Side-by-side comparison of your data vs. registry fields with mismatch highlighting
 - **Export Results** – Export validation results to CSV or Excel format with detailed mismatch reports
 - **Auto-Save** – Automatic saving of your work to prevent data loss
@@ -86,7 +87,23 @@ pynpi
 python -m pynpi.app
 ```
 
-### Basic Workflow
+### Batch validation CLI (no GUI)
+
+For **CSV or Excel rosters** without opening the desktop app, use **`pynpi-batch`**. It writes an **`.xlsx`** workbook (multiple sheets) or a **`.csv`** summary.
+
+```bash
+pynpi-batch validate -i ./roster.csv -o ./results.xlsx
+```
+
+Optional JSON **column mapping** and flags for Excel sheets, exit codes, and logging are documented in the **[Batch CLI user guide](docs/cli-batch-validation-user-guide.md)**.
+
+You can also run:
+
+```bash
+python -m pynpi.cli.main validate --help
+```
+
+### Basic Workflow (desktop app)
 
 1. **Open the application** – Launch pynpi from your terminal or desktop shortcut
 2. **Enter or import data** – Type NPIs directly into the spreadsheet or import a CSV/Excel file
@@ -107,13 +124,18 @@ python -m pynpi.app
 
 ## Documentation
 
-Full documentation is available in the [`docs/`](docs/) directory:
+In [`docs/`](docs/):
 
+- **[Batch CLI user guide](docs/cli-batch-validation-user-guide.md)** – How to run `pynpi-batch`, mapping files, output formats, exit codes, troubleshooting
+- **[Batch CLI vision](docs/cli-batch-validation-vision.md)** – Product and technical vision for the command-line batch path
 - **[Vision & Goals](docs/vision.md)** – Project overview and requirements
 - **[Architecture](docs/architecture.md)** – System design and structure
 - **[Deployment Guide](docs/deployment.md)** – Building and distributing the application
 - **[Versioning Strategy](docs/versioning.md)** – Version management approach
-- **[Roadmap](docs/roadmap.md)** – Planned features and improvements
+
+At the repository root:
+
+- **[Roadmap](roadmap.md)** – Planned GUI features and improvements (batch CLI is documented above)
 
 For developers, see the [Contributing](#contributing) section below.
 
@@ -160,12 +182,13 @@ pynpi follows a **layered/hexagonal architecture** with **MVVM pattern** for the
 - **Testability** – Each layer can be tested independently
 - **Maintainability** – Easy to modify or extend features without affecting other parts
 
-For detailed architecture documentation, see [`docs/architecture.md`](docs/architecture.md).
+For layered design detail, see [Architecture](docs/architecture.md). The CLI reuses the same application and domain services as the GUI; see also [Batch CLI vision](docs/cli-batch-validation-vision.md).
 
 ## Roadmap
 
 ### Current (v0.1.0)
 - Live validation spreadsheet interface
+- **`pynpi-batch` CLI** – batch validate CSV/Excel to `.xlsx` (enrollment workbook) or `.csv` summary
 - Import/export CSV and Excel files
 - NPI validation against NPPES registry
 - Side-by-side data comparison
@@ -215,7 +238,7 @@ For detailed architecture documentation, see [`docs/architecture.md`](docs/archi
 - Conditional formatting engine
 - Workspace save/load system
 
-See the [Roadmap](docs/roadmap.md) for the complete feature list with detailed descriptions, implementation notes, and complexity assessments.
+See the [Roadmap](roadmap.md) for the complete feature list with detailed descriptions, implementation notes, and complexity assessments.
 
 ## Contributing
 
@@ -287,7 +310,7 @@ Found a bug or have a feature request? [Open an issue](https://github.com/shalof
 
 This project is licensed under the **MIT License** – see the [LICENSE](LICENSE) file for details.
 
-**Note**: This software uses **PySide6** (Qt for Python), which is available under the **LGPL v3** license. See [`docs/lgpl.md`](docs/lgpl.md) for LGPL compliance information.
+**Note**: The **desktop GUI** uses **PySide6** (Qt for Python), which is available under the **LGPL v3** license. See [`docs/lgpl.md`](docs/lgpl.md) for LGPL compliance information. The **`pynpi-batch` CLI** does not load PySide6.
 
 ## Acknowledgments
 

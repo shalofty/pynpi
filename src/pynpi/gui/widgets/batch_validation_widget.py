@@ -110,9 +110,8 @@ class BatchValidationWidget(QWidget):
         if not self.selected_file_path:
             return
 
-        # Field mapping - maps CSV column names to canonical field names
-        # This is a simple 1:1 mapping. In a full implementation, this would
-        # be configurable through a dialog that lets users map their columns.
+        # Field mapping: canonical field name -> spreadsheet column name (1:1).
+        # In a full implementation, this would be configurable via a dialog.
         field_mapping = {
             "npi": "npi",
             "provider_first_name": "provider_first_name",

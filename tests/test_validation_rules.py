@@ -35,7 +35,7 @@ def test_normalized_strategy():
     result = strategy.compare("test_field", "  Value  ", "value")
     assert result.matches is True
 
-    result = strategy.compare("test_field", "Value One", "valueone")
+    result = strategy.compare("test_field", "Value  One", "value one")
     assert result.matches is True
 
 

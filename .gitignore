@@ -152,13 +152,14 @@ npi_validator.log
 *.xlsx
 *.csv
 !examples/*.csv
-!examples/*.xlsx
 
 # Documentation (temporarily ignored)
 docs/
 
-# Example files
-examples/
+# Example files (allow checked-in batch CLI demos)
+examples/*
+!examples/nppes_batch_demo.csv
+!examples/README.md
 
 # Temporary files
 *.tmp

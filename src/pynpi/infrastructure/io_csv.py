@@ -2,12 +2,12 @@
 
 import csv
 import logging
-from pathlib import Path
 from typing import Dict, List, Optional
 
 import pandas as pd
 
-from ..domain.models import UserProviderRecord, ValidationResult
+from ..domain.models import ValidationResult
+from .validation_report_rows import build_summary_rows
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,9 @@ def read_csv(file_path: str) -> List[Dict[str, str]]:
         raise
 
 
-def write_csv(file_path: str, data: List[Dict[str, any]], headers: Optional[List[str]] = None) -> None:
+def write_csv(
+    file_path: str, data: List[Dict[str, any]], headers: Optional[List[str]] = None
+) -> None:
     """
     Write data to CSV file.
 
@@ -63,9 +65,7 @@ def write_csv(file_path: str, data: List[Dict[str, any]], headers: Optional[List
         raise
 
 
-def export_validation_results_csv(
-    file_path: str, results: List[ValidationResult]
-) -> None:
+def export_validation_results_csv(file_path: str, results: List[ValidationResult]) -> None:
     """
     Export validation results to CSV.
 
@@ -73,54 +73,6 @@ def export_validation_results_csv(
         file_path: Path to output CSV file
         results: List of ValidationResult objects
     """
-    rows = []
-    for result in results:
-        row = {
-            "npi": result.npi,
-            "status": result.status.value,
-            "mismatch_count": result.mismatch_count,
-            "error_message": result.error_message or "",
-            "notes": result.notes or "",
-        }
-
-        # Add mismatch details
-        mismatched_fields = []
-        for comparison in result.field_comparisons:
-            if not comparison.matches:
-                mismatched_fields.append(comparison.field_name)
-        row["mismatched_fields"] = ", ".join(mismatched_fields) if mismatched_fields else ""
-
-        # Add user record fields if available
-        if result.user_record:
-            row["user_first_name"] = result.user_record.provider_first_name or ""
-            row["user_last_name"] = result.user_record.provider_last_name or ""
-            row["user_organization_name"] = result.user_record.organization_name or ""
-            row["user_taxonomy_code"] = result.user_record.taxonomy_code or ""
-            row["user_entity_type"] = result.user_record.entity_type or ""
-            row["user_practice_address"] = result.user_record.practice_address or ""
-            row["user_practice_city"] = result.user_record.practice_city or ""
-            row["user_practice_state"] = result.user_record.practice_state or ""
-            row["user_practice_postal_code"] = result.user_record.practice_postal_code or ""
-
-        # Add registry record fields if available
-        if result.registry_record:
-            row["registry_name"] = result.registry_record.display_name
-            row["registry_enumeration_type"] = result.registry_record.enumeration_type
-            row["registry_status"] = result.registry_record.status
-            if result.registry_record.primary_taxonomy:
-                row["registry_taxonomy_code"] = result.registry_record.primary_taxonomy.code
-            else:
-                row["registry_taxonomy_code"] = ""
-            
-            # Add registry address if available
-            if result.registry_record.practice_location:
-                row["registry_practice_address"] = result.registry_record.practice_location.to_string()
-            else:
-                row["registry_practice_address"] = ""
-
-        rows.append(row)
-
-    # Determine headers from first row
+    rows = build_summary_rows(results)
     headers = list(rows[0].keys()) if rows else []
     write_csv(file_path, rows, headers)
-

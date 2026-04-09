@@ -50,14 +50,16 @@ class BatchValidationService:
         file_path: str,
         field_mapping: Dict[str, str],
         progress_callback: Optional[Callable[[int, int, str], None]] = None,
+        excel_sheet_name: Optional[str] = None,
     ) -> List[ValidationResult]:
         """
         Validate provider records from a CSV or Excel file.
 
         Args:
             file_path: Path to CSV or Excel file
-            field_mapping: Dictionary mapping user column names to canonical field names
+            field_mapping: Maps canonical field name to spreadsheet column name
             progress_callback: Optional callback(processed, total, status_message)
+            excel_sheet_name: Excel sheet to read (default: first sheet)
 
         Returns:
             List of ValidationResult objects
@@ -72,7 +74,7 @@ class BatchValidationService:
         if suffix == ".csv":
             rows = read_csv(file_path)
         elif suffix in [".xlsx", ".xls"]:
-            rows = read_excel(file_path)
+            rows = read_excel(file_path, sheet_name=excel_sheet_name)
         else:
             raise ValueError(f"Unsupported file format: {suffix}")
 

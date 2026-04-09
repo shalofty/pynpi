@@ -63,8 +63,8 @@ def test_map_row_to_user_record():
 
     field_mapping = {
         "npi": "npi",
-        "first_name": "provider_first_name",
-        "last_name": "provider_last_name",
+        "provider_first_name": "first_name",
+        "provider_last_name": "last_name",
     }
 
     user_record = service._map_row_to_user_record(row, field_mapping)

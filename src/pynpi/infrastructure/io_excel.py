@@ -1,12 +1,16 @@
 """Excel (XLSX) import/export functionality."""
 
 import logging
-from pathlib import Path
 from typing import Dict, List, Optional
 
 import pandas as pd
 
-from ..domain.models import UserProviderRecord, ValidationResult
+from ..domain.models import ValidationResult
+from .validation_report_rows import (
+    build_mismatch_detail_rows,
+    build_summary_rows,
+    needs_attention_statuses,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -59,9 +63,7 @@ def write_excel(
         raise
 
 
-def export_validation_results_excel(
-    file_path: str, results: List[ValidationResult]
-) -> None:
+def export_validation_results_excel(file_path: str, results: List[ValidationResult]) -> None:
     """
     Export validation results to Excel.
 
@@ -69,52 +71,40 @@ def export_validation_results_excel(
         file_path: Path to output Excel file
         results: List of ValidationResult objects
     """
-    rows = []
-    for result in results:
-        row = {
-            "npi": result.npi,
-            "status": result.status.value,
-            "mismatch_count": result.mismatch_count,
-            "error_message": result.error_message or "",
-            "notes": result.notes or "",
-        }
-
-        # Add mismatch details
-        mismatched_fields = []
-        for comparison in result.field_comparisons:
-            if not comparison.matches:
-                mismatched_fields.append(comparison.field_name)
-        row["mismatched_fields"] = ", ".join(mismatched_fields) if mismatched_fields else ""
-
-        # Add user record fields if available
-        if result.user_record:
-            row["user_first_name"] = result.user_record.provider_first_name or ""
-            row["user_last_name"] = result.user_record.provider_last_name or ""
-            row["user_organization_name"] = result.user_record.organization_name or ""
-            row["user_taxonomy_code"] = result.user_record.taxonomy_code or ""
-            row["user_entity_type"] = result.user_record.entity_type or ""
-            row["user_practice_address"] = result.user_record.practice_address or ""
-            row["user_practice_city"] = result.user_record.practice_city or ""
-            row["user_practice_state"] = result.user_record.practice_state or ""
-            row["user_practice_postal_code"] = result.user_record.practice_postal_code or ""
-
-        # Add registry record fields if available
-        if result.registry_record:
-            row["registry_name"] = result.registry_record.display_name
-            row["registry_enumeration_type"] = result.registry_record.enumeration_type
-            row["registry_status"] = result.registry_record.status
-            if result.registry_record.primary_taxonomy:
-                row["registry_taxonomy_code"] = result.registry_record.primary_taxonomy.code
-            else:
-                row["registry_taxonomy_code"] = ""
-            
-            # Add registry address if available
-            if result.registry_record.practice_location:
-                row["registry_practice_address"] = result.registry_record.practice_location.to_string()
-            else:
-                row["registry_practice_address"] = ""
-
-        rows.append(row)
-
+    rows = build_summary_rows(results)
     write_excel(file_path, rows, sheet_name="Validation Results")
 
+
+def export_enrollment_workbook(
+    file_path: str,
+    results: List[ValidationResult],
+    *,
+    include_mismatch_detail: bool = True,
+    freeze_header_row: bool = True,
+) -> None:
+    """
+    Write a multi-sheet workbook for enrollment-style review.
+
+    Sheets: Summary, Needs attention, and optionally Mismatch detail.
+    """
+    summary_rows = build_summary_rows(results)
+    attention = [r for r in results if r.status in needs_attention_statuses()]
+    attention_rows = build_summary_rows(attention)
+
+    with pd.ExcelWriter(file_path, engine="openpyxl") as writer:
+        pd.DataFrame(summary_rows).to_excel(writer, sheet_name="Summary", index=False)
+        pd.DataFrame(attention_rows).to_excel(writer, sheet_name="Needs attention", index=False)
+        if include_mismatch_detail:
+            detail_rows = build_mismatch_detail_rows(results)
+            pd.DataFrame(detail_rows).to_excel(writer, sheet_name="Mismatch detail", index=False)
+
+        if freeze_header_row:
+            for sheet in writer.sheets.values():
+                sheet.freeze_panes = "A2"
+
+    logger.info(
+        "Wrote enrollment workbook (%s rows summary, %s needs attention) to %s",
+        len(summary_rows),
+        len(attention_rows),
+        file_path,
+    )

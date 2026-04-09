@@ -41,6 +41,7 @@ dev = [
 
 [project.scripts]
 pynpi = "pynpi.app:main"
+pynpi-batch = "pynpi.cli.main:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pynpi"]
